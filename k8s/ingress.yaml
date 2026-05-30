@@ -1,0 +1,24 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: constitution-groupes
+  annotations:
+    # TLS automatique via cert-manager (décommenter si installé)
+    # cert-manager.io/cluster-issuer: letsencrypt-prod
+spec:
+  # ingressClassName: nginx  # adapter à l'ingress controller du cluster
+  # tls:
+  #   - hosts:
+  #       - groupes.example.com
+  #     secretName: groupes-tls
+  rules:
+    - host: groupes.example.com  # remplacer par le domaine réel
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: constitution-groupes
+                port:
+                  number: 80

@@ -1,0 +1,66 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: constitution-groupes
+  labels:
+    app: constitution-groupes
+spec:
+  # SQLite ne supporte pas l'accès concurrent multi-pod.
+  # Passer à 1 réplica ou migrer vers PostgreSQL pour scaler.
+  replicas: 1
+  selector:
+    matchLabels:
+      app: constitution-groupes
+  template:
+    metadata:
+      labels:
+        app: constitution-groupes
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        fsGroup: 1000
+
+      containers:
+        - name: groupes
+          image: ghcr.io/YOUR_ORG/YOUR_REPO:latest  # remplacer par l'image buildée
+          imagePullPolicy: Always
+          ports:
+            - containerPort: 8000
+
+          envFrom:
+            - configMapRef:
+                name: constitution-groupes-config
+            - secretRef:
+                name: constitution-groupes-secret
+
+          volumeMounts:
+            - name: data
+              mountPath: /data
+
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 10
+
+          livenessProbe:
+            httpGet:
+              path: /
+              port: 8000
+            initialDelaySeconds: 15
+            periodSeconds: 30
+
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 200m
+              memory: 256Mi
+
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: constitution-groupes-data
